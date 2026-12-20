@@ -5,13 +5,20 @@
       <Deploy />
     </Project>
   </Folder>
-  <Folder Name="/src/">
-    <Project Path="src/WorkflowEngine.Workflow.Api/WorkflowEngine.Workflow.Api.csproj" />
-    <Project Path="src/WorkflowEngine.Workflow.Application/WorkflowEngine.Workflow.Application.csproj" />
-    <Project Path="src/WorkflowEngine.Workflow.Domain/WorkflowEngine.Workflow.Domain.csproj" />
-    <Project Path="src/WorkflowEngine.Workflow.Infrastructure/WorkflowEngine.Workflow.Infrastructure.csproj" />
+  <Folder Name="/src/" />
+  <Folder Name="/src/UserManagement/">
+    <Project Path="src/UserManagement/UserManagement.Api/UserManagement.Api.csproj" />
+    <Project Path="src/UserManagement/UserManagement.Application/UserManagement.Application.csproj" />
+    <Project Path="src/UserManagement/UserManagement.Domain/UserManagement.Domain.csproj" />
+    <Project Path="src/UserManagement/UserManagement.Infrastructure/UserManagement.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Workflow/">
+    <Project Path="src/Workflow/Workflow.Api/Workflow.Api.csproj" />
+    <Project Path="src/Workflow/Workflow.Application/Workflow.Application.csproj" />
+    <Project Path="src/Workflow/Workflow.Domain/Workflow.Domain.csproj" />
+    <Project Path="src/Workflow/Workflow.Infrastructure/Workflow.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/WorkflowEngine.Workflow.UnitTests/WorkflowEngine.Workflow.UnitTests.csproj" />
+    <Project Path="tests/Workflow.UnitTests/Workflow.UnitTests.csproj" />
   </Folder>
 </Solution>
