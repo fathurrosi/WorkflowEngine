@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.Mvc;
+using WorkflowEngine.Workflow.Api.Common;
 
 namespace WorkflowEngine.Workflow.Api.Controllers;
 
-[ApiController]
 [Route("health")]
-public sealed class HealthController : ControllerBase
+public sealed class HealthController : BaseApiController
 {
     [HttpGet]
     public IActionResult Get() => Ok(new
@@ -14,4 +14,3 @@ public sealed class HealthController : ControllerBase
         timestampUtc = DateTime.UtcNow
     });
 }
-

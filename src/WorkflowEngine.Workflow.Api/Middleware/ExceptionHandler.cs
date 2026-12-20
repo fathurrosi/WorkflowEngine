@@ -4,9 +4,9 @@ using WorkflowEngine.Workflow.Domain.Exceptions;
 
 namespace WorkflowEngine.Workflow.Api.Middleware;
 
-public sealed class ExceptionHandlingMiddleware(
+public sealed class ExceptionHandler(
     RequestDelegate next,
-    ILogger<ExceptionHandlingMiddleware> logger)
+    ILogger<ExceptionHandler> logger)
 {
     public async Task InvokeAsync(HttpContext context)
     {
@@ -42,17 +42,18 @@ public sealed class ExceptionHandlingMiddleware(
                 (int)statusCode, exception.Message);
         }
 
-        context.Response.ContentType = "application/problem+json";
+        context.Response.ContentType = "application/json";
         context.Response.StatusCode = (int)statusCode;
 
         var payload = new
         {
-            type = $"https://httpstatuses.com/{(int)statusCode}",
-            title,
-            status = (int)statusCode,
-            detail = statusCode == HttpStatusCode.InternalServerError
+            success = false,
+            message = statusCode == HttpStatusCode.InternalServerError
                 ? "An unexpected error occurred."
                 : exception.Message,
+            data = (object?)null,
+            title,
+            status = (int)statusCode,
             traceId = context.TraceIdentifier
         };
 

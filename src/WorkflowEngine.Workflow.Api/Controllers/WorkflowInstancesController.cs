@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using WorkflowEngine.Workflow.Api.Common;
 using WorkflowEngine.Workflow.Api.Contracts;
 using WorkflowEngine.Workflow.Application.Abstractions.Services;
 using WorkflowEngine.Workflow.Application.DTOs;
@@ -6,13 +7,12 @@ using WorkflowEngine.Workflow.Application.UseCases.Instances;
 
 namespace WorkflowEngine.Workflow.Api.Controllers;
 
-[ApiController]
 [Route("api/v1/instances")]
-public sealed class WorkflowInstancesController(IWorkflowInstanceService service) : ControllerBase
+public sealed class WorkflowInstancesController(IWorkflowInstanceService service) : BaseApiController
 {
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<WorkflowInstanceResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<WorkflowInstanceResponse>>> GetAll(
+    [ProducesResponseType<ApiResponse<IReadOnlyList<WorkflowInstanceResponse>>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<WorkflowInstanceResponse>>>> GetAll(
         [FromQuery] int? profileId,
         [FromQuery] string? status,
         CancellationToken cancellationToken)
@@ -20,25 +20,25 @@ public sealed class WorkflowInstancesController(IWorkflowInstanceService service
         var result = await service.GetAllAsync(
             new GetWorkflowInstancesQuery(profileId, status),
             cancellationToken);
-        return Ok(result);
+        return Success(result);
     }
 
     [HttpGet("{id:guid}")]
-    [ProducesResponseType<WorkflowInstanceResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowInstanceResponse>> GetById(
+    [ProducesResponseType<ApiResponse<WorkflowInstanceResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowInstanceResponse>>> GetById(
         Guid id,
         CancellationToken cancellationToken)
     {
         var result = await service.GetByIdAsync(id, cancellationToken);
-        return Ok(result);
+        return Success(result);
     }
 
     [HttpPost]
-    [ProducesResponseType<WorkflowInstanceResponse>(StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowInstanceResponse>> Start(
+    [ProducesResponseType<ApiResponse<WorkflowInstanceResponse>>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowInstanceResponse>>> Start(
         [FromBody] StartWorkflowInstanceRequest request,
         CancellationToken cancellationToken)
     {
@@ -50,15 +50,15 @@ public sealed class WorkflowInstancesController(IWorkflowInstanceService service
                 request.Actor ?? "system"),
             cancellationToken);
 
-        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        return Created(created, "Workflow instance started");
     }
 
     [HttpPost("{id:guid}/advance")]
-    [ProducesResponseType<WorkflowInstanceResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<WorkflowInstanceResponse>> CompleteTask(
+    [ProducesResponseType<ApiResponse<WorkflowInstanceResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ApiResponse<WorkflowInstanceResponse>>> CompleteTask(
         Guid id,
         [FromBody] CompleteWorkflowTaskRequest request,
         CancellationToken cancellationToken)
@@ -73,13 +73,13 @@ public sealed class WorkflowInstancesController(IWorkflowInstanceService service
                 request.Comment),
             cancellationToken);
 
-        return Ok(updated);
+        return Success(updated, "Workflow task completed");
     }
 
     [HttpPut("{id:guid}")]
-    [ProducesResponseType<WorkflowInstanceResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowInstanceResponse>> Update(
+    [ProducesResponseType<ApiResponse<WorkflowInstanceResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowInstanceResponse>>> Update(
         Guid id,
         [FromBody] UpdateWorkflowInstanceRequest request,
         CancellationToken cancellationToken)
@@ -93,17 +93,17 @@ public sealed class WorkflowInstancesController(IWorkflowInstanceService service
                 request.Actor ?? "system"),
             cancellationToken);
 
-        return Ok(updated);
+        return Success(updated, "Workflow instance updated");
     }
 
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(
         Guid id,
         CancellationToken cancellationToken)
     {
         await service.DeleteAsync(new DeleteWorkflowInstanceCommand(id), cancellationToken);
-        return NoContent();
+        return NoContentResponse();
     }
 }

@@ -27,7 +27,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseMiddleware<ExceptionHandler>();
 
 app.MapOpenApi();
 app.UseSwaggerUI(options =>

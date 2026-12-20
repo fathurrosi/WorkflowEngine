@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using WorkflowEngine.Workflow.Api.Common;
 using WorkflowEngine.Workflow.Api.Contracts;
 using WorkflowEngine.Workflow.Application.Abstractions.Services;
 using WorkflowEngine.Workflow.Application.DTOs;
@@ -6,34 +7,33 @@ using WorkflowEngine.Workflow.Application.UseCases.Definitions;
 
 namespace WorkflowEngine.Workflow.Api.Controllers;
 
-[ApiController]
 [Route("api/v1/workflows")]
-public sealed class WorkflowDefinitionsController(IWorkflowDefinitionService service) : ControllerBase
+public sealed class WorkflowDefinitionsController(IWorkflowDefinitionService service) : BaseApiController
 {
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<WorkflowProfileResponse>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<WorkflowProfileResponse>>> GetAll(
+    [ProducesResponseType<ApiResponse<IReadOnlyList<WorkflowProfileResponse>>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<WorkflowProfileResponse>>>> GetAll(
         CancellationToken cancellationToken)
     {
         var result = await service.GetAllAsync(cancellationToken);
-        return Ok(result);
+        return Success(result);
     }
 
     [HttpGet("{id:int}")]
-    [ProducesResponseType<WorkflowProfileResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowProfileResponse>> GetById(
+    [ProducesResponseType<ApiResponse<WorkflowProfileResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowProfileResponse>>> GetById(
         int id,
         CancellationToken cancellationToken)
     {
         var result = await service.GetByIdAsync(id, cancellationToken);
-        return Ok(result);
+        return Success(result);
     }
 
     [HttpPost]
-    [ProducesResponseType<WorkflowProfileResponse>(StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<WorkflowProfileResponse>> Create(
+    [ProducesResponseType<ApiResponse<WorkflowProfileResponse>>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ApiResponse<WorkflowProfileResponse>>> Create(
         [FromBody] CreateWorkflowProfileRequest request,
         CancellationToken cancellationToken)
     {
@@ -44,14 +44,14 @@ public sealed class WorkflowDefinitionsController(IWorkflowDefinitionService ser
             MapSteps(request.Steps));
 
         var created = await service.CreateAsync(command, cancellationToken);
-        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        return Created(created, "Workflow profile created");
     }
 
     [HttpPut("{id:int}")]
-    [ProducesResponseType<WorkflowProfileResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowProfileResponse>> Update(
+    [ProducesResponseType<ApiResponse<WorkflowProfileResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowProfileResponse>>> Update(
         int id,
         [FromBody] UpdateWorkflowProfileRequest request,
         CancellationToken cancellationToken)
@@ -64,30 +64,30 @@ public sealed class WorkflowDefinitionsController(IWorkflowDefinitionService ser
             MapSteps(request.Steps));
 
         var updated = await service.UpdateAsync(command, cancellationToken);
-        return Ok(updated);
+        return Success(updated, "Workflow profile updated");
     }
 
     [HttpPost("{id:int}/publish")]
-    [ProducesResponseType<WorkflowProfileResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowProfileResponse>> Publish(
+    [ProducesResponseType<ApiResponse<WorkflowProfileResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowProfileResponse>>> Publish(
         int id,
         CancellationToken cancellationToken)
     {
         var published = await service.PublishAsync(new PublishWorkflowProfileCommand(id, "system"), cancellationToken);
-        return Ok(published);
+        return Success(published, "Workflow profile published");
     }
 
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(
         int id,
         CancellationToken cancellationToken)
     {
         await service.DeleteAsync(new DeleteWorkflowProfileCommand(id), cancellationToken);
-        return NoContent();
+        return NoContentResponse();
     }
 
     private static IReadOnlyList<StepInput> MapSteps(IReadOnlyList<StepRequest> steps) =>

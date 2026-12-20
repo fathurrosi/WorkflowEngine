@@ -1,5 +1,7 @@
 using MapsterMapper;
 using Microsoft.AspNetCore.Mvc;
+using WorkflowEngine.Workflow.Api.Common;
+using WorkflowEngine.Workflow.Api.Contracts;
 using WorkflowEngine.Workflow.Application.Abstractions;
 using WorkflowEngine.Workflow.Application.Abstractions.Repositories;
 using WorkflowEngine.Workflow.Application.DTOs;
@@ -7,41 +9,42 @@ using WorkflowEngine.Workflow.Domain.Entities;
 
 namespace WorkflowEngine.Workflow.Api.Controllers;
 
-[ApiController]
 [Route("api/v1/workflow-roles")]
 public sealed class WorkflowRolesController(
     IGenericRepository<WorkflowRole> repository,
     IMapper mapper,
-    IDateTimeProvider clock) : ControllerBase
+    IDateTimeProvider clock) : BaseApiController
 {
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<WorkflowRoleDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<WorkflowRoleDto>>> GetAll()
+    [ProducesResponseType<ApiResponse<IReadOnlyList<WorkflowRoleDto>>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<WorkflowRoleDto>>>> GetAll()
     {
         var items = await repository.GetListAsync();
-        return Ok(mapper.Map<List<WorkflowRoleDto>>(items));
+        return Success<IReadOnlyList<WorkflowRoleDto>>(mapper.Map<List<WorkflowRoleDto>>(items));
     }
 
     [HttpGet("by-step/{stepId:int}")]
-    [ProducesResponseType<IReadOnlyList<WorkflowRoleDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<WorkflowRoleDto>>> GetByStep(int stepId)
+    [ProducesResponseType<ApiResponse<IReadOnlyList<WorkflowRoleDto>>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<WorkflowRoleDto>>>> GetByStep(int stepId)
     {
         var items = await repository.GetListAsync(x => x.StepId == stepId);
-        return Ok(mapper.Map<List<WorkflowRoleDto>>(items));
+        return Success<IReadOnlyList<WorkflowRoleDto>>(mapper.Map<List<WorkflowRoleDto>>(items));
     }
 
     [HttpGet("{id:int}")]
-    [ProducesResponseType<WorkflowRoleDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowRoleDto>> GetById(int id)
+    [ProducesResponseType<ApiResponse<WorkflowRoleDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowRoleDto>>> GetById(int id)
     {
         var entity = await repository.FindNoTracking(x => x.RoleId == id);
-        return entity is null ? NotFound() : Ok(mapper.Map<WorkflowRoleDto>(entity));
+        return entity is null
+            ? NotFoundResponse($"Workflow role '{id}' not found.")
+            : Success(mapper.Map<WorkflowRoleDto>(entity));
     }
 
     [HttpPost]
-    [ProducesResponseType<WorkflowRoleDto>(StatusCodes.Status201Created)]
-    public async Task<ActionResult<WorkflowRoleDto>> Create([FromBody] WorkflowRoleDto dto)
+    [ProducesResponseType<ApiResponse<WorkflowRoleDto>>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<ApiResponse<WorkflowRoleDto>>> Create([FromBody] WorkflowRoleDto dto)
     {
         var entity = mapper.Map<WorkflowRole>(dto);
         entity.RoleId = 0;
@@ -49,16 +52,16 @@ public sealed class WorkflowRolesController(
         entity.UpdatedDate = clock.UtcNow;
 
         var created = await repository.AddAsync(entity);
-        return CreatedAtAction(nameof(GetById), new { id = created.RoleId }, mapper.Map<WorkflowRoleDto>(created));
+        return Created(mapper.Map<WorkflowRoleDto>(created), "Workflow role created");
     }
 
     [HttpPut("{id:int}")]
-    [ProducesResponseType<WorkflowRoleDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowRoleDto>> Update(int id, [FromBody] WorkflowRoleDto dto)
+    [ProducesResponseType<ApiResponse<WorkflowRoleDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowRoleDto>>> Update(int id, [FromBody] WorkflowRoleDto dto)
     {
         var existing = await repository.Find(x => x.RoleId == id);
-        if (existing is null) return NotFound();
+        if (existing is null) return NotFoundResponse($"Workflow role '{id}' not found.");
 
         existing.StepId = dto.StepId;
         existing.RoleType = dto.RoleType;
@@ -68,19 +71,18 @@ public sealed class WorkflowRolesController(
         existing.UpdatedDate = clock.UtcNow;
 
         var updated = await repository.UpdateAsync(existing);
-        return Ok(mapper.Map<WorkflowRoleDto>(updated));
+        return Success(mapper.Map<WorkflowRoleDto>(updated), "Workflow role updated");
     }
 
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id)
     {
         var existing = await repository.Find(x => x.RoleId == id);
-        if (existing is null) return NotFound();
+        if (existing is null) return NotFoundResponse($"Workflow role '{id}' not found.");
 
         await repository.Remove(existing);
-        return NoContent();
+        return NoContentResponse();
     }
 }
-

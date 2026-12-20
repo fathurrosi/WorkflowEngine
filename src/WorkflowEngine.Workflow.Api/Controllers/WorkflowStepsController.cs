@@ -1,5 +1,7 @@
 using MapsterMapper;
 using Microsoft.AspNetCore.Mvc;
+using WorkflowEngine.Workflow.Api.Common;
+using WorkflowEngine.Workflow.Api.Contracts;
 using WorkflowEngine.Workflow.Application.Abstractions;
 using WorkflowEngine.Workflow.Application.Abstractions.Repositories;
 using WorkflowEngine.Workflow.Application.DTOs;
@@ -7,41 +9,42 @@ using WorkflowEngine.Workflow.Domain.Entities;
 
 namespace WorkflowEngine.Workflow.Api.Controllers;
 
-[ApiController]
 [Route("api/v1/workflow-steps")]
 public sealed class WorkflowStepsController(
     IGenericRepository<WorkflowStep> repository,
     IMapper mapper,
-    IDateTimeProvider clock) : ControllerBase
+    IDateTimeProvider clock) : BaseApiController
 {
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<WorkflowStepDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<WorkflowStepDto>>> GetAll()
+    [ProducesResponseType<ApiResponse<IReadOnlyList<WorkflowStepDto>>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<WorkflowStepDto>>>> GetAll()
     {
         var items = await repository.GetListAsync();
-        return Ok(mapper.Map<List<WorkflowStepDto>>(items));
+        return Success<IReadOnlyList<WorkflowStepDto>>(mapper.Map<List<WorkflowStepDto>>(items));
     }
 
     [HttpGet("by-profile/{profileId:int}")]
-    [ProducesResponseType<IReadOnlyList<WorkflowStepDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<WorkflowStepDto>>> GetByProfile(int profileId)
+    [ProducesResponseType<ApiResponse<IReadOnlyList<WorkflowStepDto>>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<WorkflowStepDto>>>> GetByProfile(int profileId)
     {
         var items = await repository.GetListAsync(x => x.ProfileId == profileId);
-        return Ok(mapper.Map<List<WorkflowStepDto>>(items.OrderBy(x => x.StepSeq).ToList()));
+        return Success<IReadOnlyList<WorkflowStepDto>>(mapper.Map<List<WorkflowStepDto>>(items.OrderBy(x => x.StepSeq).ToList()));
     }
 
     [HttpGet("{id:int}")]
-    [ProducesResponseType<WorkflowStepDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowStepDto>> GetById(int id)
+    [ProducesResponseType<ApiResponse<WorkflowStepDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowStepDto>>> GetById(int id)
     {
         var entity = await repository.FindNoTracking(x => x.StepId == id);
-        return entity is null ? NotFound() : Ok(mapper.Map<WorkflowStepDto>(entity));
+        return entity is null
+            ? NotFoundResponse($"Workflow step '{id}' not found.")
+            : Success(mapper.Map<WorkflowStepDto>(entity));
     }
 
     [HttpPost]
-    [ProducesResponseType<WorkflowStepDto>(StatusCodes.Status201Created)]
-    public async Task<ActionResult<WorkflowStepDto>> Create([FromBody] WorkflowStepDto dto)
+    [ProducesResponseType<ApiResponse<WorkflowStepDto>>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<ApiResponse<WorkflowStepDto>>> Create([FromBody] WorkflowStepDto dto)
     {
         var entity = mapper.Map<WorkflowStep>(dto);
         entity.StepId = 0;
@@ -49,16 +52,16 @@ public sealed class WorkflowStepsController(
         entity.UpdatedDate = clock.UtcNow;
 
         var created = await repository.AddAsync(entity);
-        return CreatedAtAction(nameof(GetById), new { id = created.StepId }, mapper.Map<WorkflowStepDto>(created));
+        return Created(mapper.Map<WorkflowStepDto>(created), "Workflow step created");
     }
 
     [HttpPut("{id:int}")]
-    [ProducesResponseType<WorkflowStepDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowStepDto>> Update(int id, [FromBody] WorkflowStepDto dto)
+    [ProducesResponseType<ApiResponse<WorkflowStepDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowStepDto>>> Update(int id, [FromBody] WorkflowStepDto dto)
     {
         var existing = await repository.Find(x => x.StepId == id);
-        if (existing is null) return NotFound();
+        if (existing is null) return NotFoundResponse($"Workflow step '{id}' not found.");
 
         existing.ProfileId = dto.ProfileId;
         existing.StepSeq = dto.StepSeq;
@@ -74,19 +77,18 @@ public sealed class WorkflowStepsController(
         existing.UpdatedDate = clock.UtcNow;
 
         var updated = await repository.UpdateAsync(existing);
-        return Ok(mapper.Map<WorkflowStepDto>(updated));
+        return Success(mapper.Map<WorkflowStepDto>(updated), "Workflow step updated");
     }
 
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id)
     {
         var existing = await repository.Find(x => x.StepId == id);
-        if (existing is null) return NotFound();
+        if (existing is null) return NotFoundResponse($"Workflow step '{id}' not found.");
 
         await repository.Remove(existing);
-        return NoContent();
+        return NoContentResponse();
     }
 }
-

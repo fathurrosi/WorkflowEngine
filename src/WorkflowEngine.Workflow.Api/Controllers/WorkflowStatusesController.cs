@@ -1,5 +1,7 @@
 using MapsterMapper;
 using Microsoft.AspNetCore.Mvc;
+using WorkflowEngine.Workflow.Api.Common;
+using WorkflowEngine.Workflow.Api.Contracts;
 using WorkflowEngine.Workflow.Application.Abstractions;
 using WorkflowEngine.Workflow.Application.Abstractions.Repositories;
 using WorkflowEngine.Workflow.Application.DTOs;
@@ -7,55 +9,53 @@ using WorkflowEngine.Workflow.Domain.Entities;
 
 namespace WorkflowEngine.Workflow.Api.Controllers;
 
-[ApiController]
 [Route("api/v1/workflow-statuses")]
 public sealed class WorkflowStatusesController(
     IGenericRepository<WorkflowStatus> repository,
     IMapper mapper,
-    IDateTimeProvider clock) : ControllerBase
+    IDateTimeProvider clock) : BaseApiController
 {
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<WorkflowStatusDto>>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<IReadOnlyList<WorkflowStatusDto>>> GetAll()
+    [ProducesResponseType<ApiResponse<IReadOnlyList<WorkflowStatusDto>>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<WorkflowStatusDto>>>> GetAll()
     {
         var items = await repository.GetListAsync();
-        return Ok(mapper.Map<List<WorkflowStatusDto>>(items));
+        return Success<IReadOnlyList<WorkflowStatusDto>>(mapper.Map<List<WorkflowStatusDto>>(items));
     }
 
     [HttpGet("{code}/{header}")]
-    [ProducesResponseType<WorkflowStatusDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowStatusDto>> GetById(string code, string header)
+    [ProducesResponseType<ApiResponse<WorkflowStatusDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowStatusDto>>> GetById(string code, string header)
     {
         var entity = await repository.FindNoTracking(x => x.Code == code && x.Header == header);
-        return entity is null ? NotFound() : Ok(mapper.Map<WorkflowStatusDto>(entity));
+        return entity is null
+            ? NotFoundResponse($"Workflow status '{code}/{header}' not found.")
+            : Success(mapper.Map<WorkflowStatusDto>(entity));
     }
 
     [HttpPost]
-    [ProducesResponseType<WorkflowStatusDto>(StatusCodes.Status201Created)]
-    public async Task<ActionResult<WorkflowStatusDto>> Create([FromBody] WorkflowStatusDto dto)
+    [ProducesResponseType<ApiResponse<WorkflowStatusDto>>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<ApiResponse<WorkflowStatusDto>>> Create([FromBody] WorkflowStatusDto dto)
     {
         var entity = mapper.Map<WorkflowStatus>(dto);
         entity.CreatedDate = clock.UtcNow;
         entity.UpdatedDate = clock.UtcNow;
 
         var created = await repository.AddAsync(entity);
-        return CreatedAtAction(
-            nameof(GetById),
-            new { code = created.Code, header = created.Header },
-            mapper.Map<WorkflowStatusDto>(created));
+        return Created(mapper.Map<WorkflowStatusDto>(created), "Workflow status created");
     }
 
     [HttpPut("{code}/{header}")]
-    [ProducesResponseType<WorkflowStatusDto>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<WorkflowStatusDto>> Update(
+    [ProducesResponseType<ApiResponse<WorkflowStatusDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<WorkflowStatusDto>>> Update(
         string code,
         string header,
         [FromBody] WorkflowStatusDto dto)
     {
         var existing = await repository.Find(x => x.Code == code && x.Header == header);
-        if (existing is null) return NotFound();
+        if (existing is null) return NotFoundResponse($"Workflow status '{code}/{header}' not found.");
 
         existing.Name = dto.Name;
         existing.Sequence = dto.Sequence;
@@ -63,19 +63,18 @@ public sealed class WorkflowStatusesController(
         existing.UpdatedDate = clock.UtcNow;
 
         var updated = await repository.UpdateAsync(existing);
-        return Ok(mapper.Map<WorkflowStatusDto>(updated));
+        return Success(mapper.Map<WorkflowStatusDto>(updated), "Workflow status updated");
     }
 
     [HttpDelete("{code}/{header}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ApiResponse<object>>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(string code, string header)
     {
         var existing = await repository.Find(x => x.Code == code && x.Header == header);
-        if (existing is null) return NotFound();
+        if (existing is null) return NotFoundResponse($"Workflow status '{code}/{header}' not found.");
 
         await repository.Remove(existing);
-        return NoContent();
+        return NoContentResponse();
     }
 }
-
