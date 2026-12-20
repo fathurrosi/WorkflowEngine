@@ -1,0 +1,41 @@
+@model frontend.mvc.Models.WorkflowProfileVm
+@{
+    ViewData["Title"] = Model.ProfileName;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-0">@Model.ProfileName</h2>
+        <small class="text-muted">Profile #@Model.Id · Status: @Model.ProfileStatus</small>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white fw-semibold">Steps &amp; Rules</div>
+    <div class="list-group list-group-flush">
+        @foreach (var step in Model.Steps.OrderBy(s => s.Seq))
+        {
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between">
+                    <strong>#@step.Seq — @step.Name</strong>
+                    <span class="badge bg-info text-dark">@step.Type</span>
+                </div>
+                @if (step.Roles.Count > 0)
+                {
+                    <div class="small text-muted mt-1">Roles: @string.Join(", ", step.Roles.Select(r => r.RoleName ?? r.RoleType))</div>
+                }
+                @if (step.Rules.Count > 0)
+                {
+                    <div class="mt-2 d-flex gap-2 flex-wrap">
+                        @foreach (var rule in step.Rules)
+                        {
+                            <span class="badge bg-light text-dark border">@rule.Label → @(rule.ToStepId?.ToString() ?? "End")</span>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+

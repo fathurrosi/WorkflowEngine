@@ -1,0 +1,81 @@
+@using frontend.mvc.Models
+@model WorkflowInstanceVm
+@{
+    ViewData["Title"] = "Instance Details";
+    var profile = ViewBag.Profile as WorkflowProfileVm;
+    var openTask = Model.Tasks.FirstOrDefault(t => string.Equals(t.Status, "OPEN", StringComparison.OrdinalIgnoreCase));
+    var matchingStep = openTask != null && profile != null
+        ? profile.Steps.FirstOrDefault(s => string.Equals(s.Name, openTask.Title, StringComparison.OrdinalIgnoreCase))
+        : null;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-0">@(Model.ProfileName ?? $"Profile #{Model.ProfileId}")</h2>
+        <small class="text-muted">Instance @Model.Id · Ref: @Model.RefObject / @Model.RefId</small>
+    </div>
+    <span class="badge bg-primary fs-6">@Model.Status</span>
+</div>
+
+@if (openTask != null)
+{
+    <div class="card shadow-sm border-primary mb-4">
+        <div class="card-header bg-primary text-white fw-semibold">Active Task: @openTask.Title</div>
+        <div class="card-body">
+            <form asp-action="Advance" method="post" class="row g-3">
+                <input type="hidden" name="instanceId" value="@Model.Id" />
+                <input type="hidden" name="taskId" value="@openTask.Id" />
+                <div class="col-md-5">
+                    <label class="form-label">Actor</label>
+                    <input name="actor" class="form-control" value="manager@company.id" required />
+                </div>
+                <div class="col-md-7">
+                    <label class="form-label">Comment</label>
+                    <input name="comment" class="form-control" placeholder="Approval notes" />
+                </div>
+                <div class="col-12 d-flex gap-2">
+                    @if (matchingStep != null && matchingStep.Rules.Count > 0)
+                    {
+                        foreach (var rule in matchingStep.Rules)
+                        {
+                            <button type="submit" name="ruleId" value="@rule.Id"
+                                    class="btn @(rule.Label.Contains("Reject", StringComparison.OrdinalIgnoreCase) ? "btn-danger" : "btn-success")">
+                                @rule.Label
+                            </button>
+                        }
+                    }
+                    else
+                    {
+                        <button type="submit" name="outcome" value="Approve" class="btn btn-success">Complete Task</button>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white fw-semibold">Task History</div>
+    <div class="list-group list-group-flush">
+        @foreach (var task in Model.Tasks)
+        {
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between">
+                    <strong>@task.Title</strong>
+                    <span class="badge bg-secondary">@task.Status</span>
+                </div>
+                <div class="small text-muted">
+                    @if (!string.IsNullOrEmpty(task.ExecutorName))
+                    {
+                        <span>Executor: @task.ExecutorName · </span>
+                    }
+                    @if (!string.IsNullOrEmpty(task.ExecutorComment))
+                    {
+                        <span>"@task.ExecutorComment"</span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+

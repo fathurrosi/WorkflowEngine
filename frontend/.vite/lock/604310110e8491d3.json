@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "C:/Local/Backup/New folder/WorkflowEngine/WorkflowEngine/frontend",
+  "configFile": null,
+  "mode": "development",
+  "pid": 11328,
+  "startTime": "win32:639333350585343930",
+  "urls": {
+    "local": [
+      "http://localhost:5173/"
+    ],
+    "network": []
+  }
+}

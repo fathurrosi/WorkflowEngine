@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/frontend/">
-    <Project Path="frontend/frontend.esproj">
+    <Project Path="frontend/frontend.mvc/frontend.mvc.csproj" />
+    <Project Path="frontend/frontend.react/frontend.react.esproj">
       <Build />
       <Deploy />
     </Project>
