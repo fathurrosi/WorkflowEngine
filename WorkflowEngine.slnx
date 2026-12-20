@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/frontend/">
+    <Project Path="frontend/frontend.esproj">
+      <Build />
+      <Deploy />
+    </Project>
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/WorkflowEngine.Workflow.Api/WorkflowEngine.Workflow.Api.csproj" />
+    <Project Path="src/WorkflowEngine.Workflow.Application/WorkflowEngine.Workflow.Application.csproj" />
+    <Project Path="src/WorkflowEngine.Workflow.Domain/WorkflowEngine.Workflow.Domain.csproj" />
+    <Project Path="src/WorkflowEngine.Workflow.Infrastructure/WorkflowEngine.Workflow.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WorkflowEngine.Workflow.UnitTests/WorkflowEngine.Workflow.UnitTests.csproj" />
+  </Folder>
+</Solution>
